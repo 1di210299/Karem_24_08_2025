@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>¿Desea ser mi saliente?</title>
+<style>
+  :root{
+    --bg1:#ffdde1; --bg2:#ee9ca7;
+    --card:#ffffffaa; --text:#40213a;
+    --yes:#2e7d32; --no:#c62828;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    display:grid; place-items:center;
+    font-family: ui-rounded, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    background: radial-gradient(1200px 800px at 70% -10%, #ffffff55, transparent),
+                linear-gradient(135deg,var(--bg1),var(--bg2));
+    color:var(--text);
+    overflow:hidden;
+  }
+
+  /* Corazones flotantes de fondo */
+  .heart{
+    position:fixed; pointer-events:none; opacity:.18;
+    font-size:clamp(18px,2.5vw,28px); animation: float 12s linear infinite;
+  }
+  @keyframes float{
+    0%{ transform: translateY(110vh) rotate(0deg) scale(1); }
+    100%{ transform: translateY(-15vh) rotate(360deg) scale(1.2);}
+  }
+
+  /* Tarjeta principal */
+  .card{
+    width:min(760px,92vw);
+    backdrop-filter: blur(10px);
+    background: var(--card);
+    border-radius: 28px;
+    padding: 28px;
+    box-shadow: 0 20px 60px #00000030, inset 0 1px 0 #ffffff60;
+    position:relative;
+    z-index: 10;
+  }
+  h1{
+    margin:10px 0 6px;
+    font-size:clamp(28px,4.6vw,48px);
+    line-height:1.1;
+    letter-spacing:.2px;
+    text-align:center;
+  }
+  p.sub{
+    margin:0 0 18px;
+    text-align:center;
+    opacity:.8;
+    font-size:clamp(14px,2.4vw,18px);
+  }
+
+  .arena{
+    position:relative;
+    height:min(48vh,380px);
+    min-height:220px;
+    border-radius:22px;
+    background: #fff7fbcc;
+    box-shadow: inset 0 0 0 2px #ffffff80, inset 0 6px 28px #ff7db840;
+    overflow:visible;
+  }
+
+  /* Botones */
+  .btn{
+    position:absolute;
+    border:none; cursor:pointer; user-select:none;
+    padding:16px 26px;
+    border-radius:999px;
+    font-size:clamp(18px,2.8vw,22px);
+    font-weight:700;
+    color:white;
+    transform: translate(-50%, -50%) scale(1);
+    transition: transform .18s ease, box-shadow .18s ease, filter .2s ease;
+    will-change: transform;
+    box-shadow: 0 10px 24px #00000025, inset 0 1px 0 #ffffff60;
+    z-index: 15;
+  }
+  .btn:active{ transform: translate(-50%,-50%) scale(.98); }
+  .btn.yes{ background:linear-gradient(180deg,#43a047,#2e7d32);}
+  .btn.no{ 
+    background:linear-gradient(180deg,#ef5350,#c62828);
+    position: fixed !important; /* Permite moverse por toda la pantalla */
+  }
+  .btn.yes:hover{ filter: brightness(1.05); }
+
+  /* Tooltip de pista */
+  .hint{
+    position:absolute; left:50%; bottom:14px; transform:translateX(-50%);
+    font-size:12px; opacity:.65;
+  }
+
+  /* Mensaje final */
+  .win{
+    position:absolute; inset:0; display:grid; place-items:center;
+    background: #ffffffc5; backdrop-filter: blur(4px);
+    animation: pop .28s ease;
+    z-index: 20;
+  }
+  .win h2{ font-size:clamp(28px,5vw,56px); margin:0; color:var(--yes); text-align:center;}
+  @keyframes pop{ from{opacity:0; transform:scale(.98)} to{opacity:1; transform:scale(1)} }
+
+  /* Frases motivacionales */
+  .motivational-phrase{
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: linear-gradient(135deg, #ff6b9d, #ffc3a0);
+    color: white;
+    padding: 20px 30px;
+    border-radius: 25px;
+    font-size: clamp(16px, 3vw, 24px);
+    font-weight: 600;
+    text-align: center;
+    box-shadow: 0 15px 35px rgba(255, 107, 157, 0.3), inset 0 1px 0 #ffffff60;
+    z-index: 30;
+    max-width: 80vw;
+    animation: phraseAppear 0.5s ease, phraseDisappear 0.5s ease 2s forwards;
+    pointer-events: none;
+  }
+  @keyframes phraseAppear{
+    from{ opacity:0; transform: translate(-50%, -50%) scale(0.7) rotateY(-15deg); }
+    to{ opacity:1; transform: translate(-50%, -50%) scale(1) rotateY(0deg); }
+  }
+  @keyframes phraseDisappear{
+    from{ opacity:1; transform: translate(-50%, -50%) scale(1); }
+    to{ opacity:0; transform: translate(-50%, -50%) scale(0.8) translateY(-20px); }
+  }
+
+  /* Confeti de corazones */
+  .confetti{
+    position:fixed; top:0; left:0; width:100vw; height:100vh; pointer-events:none; overflow:hidden;
+    z-index: 25;
+  }
+  .piece{
+    position:absolute; will-change: transform, opacity;
+    animation: fall linear forwards;
+  }
+  @keyframes fall{
+    to{ transform: translate(var(--tx), 100vh) rotate(720deg); opacity:0; }
+  }
+
+  /* Responsive touch target */
+  @media (max-width:520px){
+    .btn{ padding:16px 22px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- corazones decorativos de fondo -->
+<script>
+  // Genera corazones suaves de fondo
+  const emojis = ["💖","💕","💘","💗","💓","💞"];
+  for(let i=0;i<16;i++){
+    const s = document.createElement('div');
+    s.className='heart';
+    s.textContent = emojis[i % emojis.length];
+    s.style.left = Math.random()*100 + 'vw';
+    s.style.animationDuration = (10 + Math.random()*8) + 's';
+    s.style.animationDelay = (-Math.random()*10) + 's';
+    document.body.appendChild(s);
+  }
+</script>
+
+<div class="card">
+  <h1>¿Quieres salir conmigo?</h1>
+  <p class="sub">No se acepta un NO como respuesta, pero intenta si quieres</p>
+
+  <div class="arena" id="arena">
+    <button class="btn yes" id="yes" style="left:35%; top:58%;">Sí 💚</button>
+    <div class="hint"></div>
+    <div class="win" id="win" style="display:none;">
+      <h2> Ya sabia ya, vamo a preparar la lasagna, que dio hambre</h2>
+    </div>
+  </div>
+</div>
+
+<!-- Botón No que se mueve por toda la pantalla -->
+<button class="btn no" id="no" style="left:70%; top:38%;">No ❌</button>
+
+<div class="confetti" id="confetti" aria-hidden="true"></div>
+
+<script>
+(() => {
+  const arena = document.getElementById('arena');
+  const yes = document.getElementById('yes');
+  const no = document.getElementById('no');
+  const win = document.getElementById('win');
+  const confettiLayer = document.getElementById('confetti');
+
+  let yesScale = 1;             // escala del botón Sí (crece más rápido ahora)
+  let dodgeCount = 0;           // cuántas veces esquiva el No
+  let noSpeedFactor = 1;        // el No se vuelve más rápido cada intento
+  let noSize = 1;               // el No se achica levemente con cada dodge
+  let lockWin = false;
+  let userHasInteracted = false; // track user interaction for vibration
+
+  // Frases motivacionales que aparecen cuando el botón Sí crece
+  const motivationalPhrases = [
+"xi pe",
+"¿En serio vas a decir que no a una cita conmigo?",
+"Anda, no seas tan cara qlo",
+"igual todo a su ritmo y despacio",
+"Prometo que mejorare mi playlist",
+"¿Prefieres seguir durmiendo hasta las 11 a.m.?",
+"Pero si ya quedamos en ir a los bolos",
+"Salir conmigo para seguir conociendo pueblitos",
+"¿De verdad le tienes miedo al exito?",
+"Di que sí y vamos por un combinado",
+"que rico combinado",
+"Sabes que al final, gané",
+"¿Por qué sigues pensándolo tanto?",
+"Un poco de insistencia",
+"ya se me antojo el combinado, vamos mañana",
+"¿No disfrutas de una buena comida?",
+"Aburrirte conmigo umhh pero si soy anormal",
+"Admitelo, tienes curiosidad por ver qué pasa"
+
+  ];
+
+  let lastPhraseIndex = -1; // para evitar repetir la misma frase
+  let currentPhraseElement = null; // para controlar que solo haya una frase a la vez
+
+  // Mantiene un valor dentro de [min,max]
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+  // Muestra una frase motivacional aleatoria en el centro de la pantalla
+  function showMotivationalPhrase() {
+    // Si ya hay una frase visible, la removemos primero
+    if (currentPhraseElement && currentPhraseElement.parentNode) {
+      currentPhraseElement.parentNode.removeChild(currentPhraseElement);
+      currentPhraseElement = null;
+    }
+    
+    // Evita mostrar la misma frase dos veces seguidas
+    let phraseIndex;
+    do {
+      phraseIndex = Math.floor(Math.random() * motivationalPhrases.length);
+    } while (phraseIndex === lastPhraseIndex && motivationalPhrases.length > 1);
+    
+    lastPhraseIndex = phraseIndex;
+    
+    const phrase = document.createElement('div');
+    phrase.className = 'motivational-phrase';
+    phrase.textContent = motivationalPhrases[phraseIndex];
+    
+    // Guardamos la referencia de la frase actual
+    currentPhraseElement = phrase;
+    document.body.appendChild(phrase);
+    
+    // Remueve la frase después de la animación (2.5 segundos)
+    setTimeout(() => {
+      if (phrase.parentNode) {
+        phrase.parentNode.removeChild(phrase);
+      }
+      if (currentPhraseElement === phrase) {
+        currentPhraseElement = null;
+      }
+    }, 2500);
+  }
+
+  // Posiciona el botón "Sí" dentro del área del juego
+  function placeYes(el, x, y){
+    const r = el.getBoundingClientRect();
+    const a = arena.getBoundingClientRect();
+    const halfW = r.width/2, halfH = r.height/2;
+    const minX = a.left + halfW + 6;
+    const maxX = a.right - halfW - 6;
+    const minY = a.top + halfH + 6;
+    const maxY = a.bottom - halfH - 6;
+    const nx = clamp(x, minX, maxX);
+    const ny = clamp(y, minY, maxY);
+    el.style.left = (nx - a.left) + 'px';
+    el.style.top  = (ny - a.top) + 'px';
+  }
+
+  // Posiciona el botón "No" en toda la ventana
+  function placeNo(el, x, y){
+    const r = el.getBoundingClientRect();
+    const halfW = r.width/2, halfH = r.height/2;
+    const minX = halfW + 10;
+    const maxX = window.innerWidth - halfW - 10;
+    const minY = halfH + 10;
+    const maxY = window.innerHeight - halfH - 10;
+    const nx = clamp(x, minX, maxX);
+    const ny = clamp(y, minY, maxY);
+    el.style.left = nx + 'px';
+    el.style.top = ny + 'px';
+  }
+
+  // Mueve el "No" de forma libre por toda la pantalla (no huye directamente del mouse)
+  function dodgePointer(px, py){
+    const nr = no.getBoundingClientRect();
+    const cx = nr.left + nr.width/2;
+    const cy = nr.top + nr.height/2;
+    const vx = cx - px;
+    const vy = cy - py;
+    const dist = Math.hypot(vx, vy) || 1;
+
+    // si el puntero está lo suficientemente cerca, movemos el botón
+    const danger = 160; // radio de peligro un poco mayor
+    if(dist < danger){
+      // Genera una nueva posición aleatoria en lugar de huir directamente
+      const margin = 80; // margen desde los bordes de la pantalla
+      const newX = margin + Math.random() * (window.innerWidth - margin * 2);
+      const newY = margin + Math.random() * (window.innerHeight - margin * 2);
+      
+      // Asegura que la nueva posición esté lejos del mouse
+      const minDistanceFromMouse = 200;
+      const distanceFromMouse = Math.hypot(newX - px, newY - py);
+      
+      if (distanceFromMouse > minDistanceFromMouse) {
+        placeNo(no, newX, newY);
+      } else {
+        // Si la posición aleatoria está muy cerca del mouse, usa el lado opuesto de la pantalla
+        const oppositeX = px < window.innerWidth / 2 ? window.innerWidth - margin : margin;
+        const oppositeY = py < window.innerHeight / 2 ? window.innerHeight - margin : margin;
+        placeNo(no, oppositeX, oppositeY);
+      }
+
+      // rotación juguetona y escalado sutil
+      const rot = (Math.random()*50 - 25);
+      no.style.transform = `translate(-50%,-50%) rotate(${rot}deg) scale(${noSize})`;
+
+      // feedback: el "Sí" crece de manera más controlada
+      yesScale = clamp(yesScale + 0.08, 1, 2.5); // Crecimiento lineal más suave
+      noSize   = clamp(noSize * 0.98, 0.7, 1);
+      yes.style.transform = `translate(-50%,-50%) scale(${yesScale})`;
+
+      // Muestra frase motivacional cuando el botón Sí crece
+      showMotivationalPhrase();
+
+      dodgeCount++;
+      noSpeedFactor = Math.min(1.0 + dodgeCount*0.08, 3);
+
+      // vibración suave en móviles (solo después de interacción del usuario)
+      if(userHasInteracted && 'vibrate' in navigator){ 
+        try{ navigator.vibrate(15); }catch{} 
+      }
+    }
+  }
+
+  // Track user interaction for vibration API
+  const trackUserInteraction = () => {
+    userHasInteracted = true;
+  };
+  
+  // Add interaction tracking to various events
+  document.addEventListener('click', trackUserInteraction, { once: true });
+  document.addEventListener('touchstart', trackUserInteraction, { once: true });
+  document.addEventListener('keydown', trackUserInteraction, { once: true });
+  
+  // Evasión por proximidad del puntero en toda la ventana
+  document.addEventListener('mousemove', (e) => dodgePointer(e.clientX, e.clientY));
+  // En pantallas táctiles, esquiva cuando tocan cerca
+  document.addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    dodgePointer(t.clientX, t.clientY);
+  }, {passive:true});
+  document.addEventListener('touchmove', (e) => {
+    const t = e.touches[0];
+    dodgePointer(t.clientX, t.clientY);
+  }, {passive:true});
+
+  // Si alcanzan a hacer click en "No", que huya inmediatamente
+  no.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    dodgePointer(e.clientX, e.clientY);
+  });
+  no.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    const t = e.touches[0];
+    dodgePointer(t.clientX, t.clientY);
+  });
+
+  // "Sí" reacciona al hover con un pulso más notorio
+  yes.addEventListener('mouseenter', () => {
+    yes.style.transition = 'transform .16s ease';
+    yes.style.transform = `translate(-50%,-50%) scale(${clamp(yesScale*1.08,1,4.2)})`;
+  });
+  yes.addEventListener('mouseleave', () => {
+    yes.style.transform = `translate(-50%,-50%) scale(${yesScale})`;
+  });
+
+  // Al decir que sí: pantalla de victoria + confeti de corazones
+  yes.addEventListener('click', () => {
+    if(lockWin) return;
+    lockWin = true;
+    win.style.display = 'grid';
+    spawnConfetti();
+    // centra el "Sí" y lo hace grande para el efecto final
+    const a = arena.getBoundingClientRect();
+    placeYes(yes, a.left + a.width/2, a.top + a.height/2 + 6);
+    yes.style.transform = 'translate(-50%,-50%) scale(3)';
+    // desactiva y oculta completamente el "No"
+    no.style.pointerEvents = 'none';
+    no.style.display = 'none';
+  });
+
+  // Confeti de corazones más abundante
+  function spawnConfetti(){
+    const pieces = 120;
+    const pool = ["💖","💘","💕","💞","💓","✨","🌸","💗","🎉","🎊"];
+    const vw = window.innerWidth;
+    for(let i=0;i<pieces;i++){
+      const el = document.createElement('div');
+      el.className = 'piece';
+      el.textContent = pool[i % pool.length];
+      const x = Math.random() * vw;
+      const y = -20 - Math.random()*120;
+      const tx = (Math.random()*2 - 1) * 80 + 'vw';
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      el.style.fontSize = (16 + Math.random()*26) + 'px';
+      el.style.animationDuration = (2 + Math.random()*1.8) + 's';
+      el.style.setProperty('--tx', tx);
+      confettiLayer.appendChild(el);
+      // limpiar cada pieza
+      el.addEventListener('animationend', () => el.remove());
+    }
+  }
+
+  // Posiciones iniciales
+  window.addEventListener('load', () => {
+    const a = arena.getBoundingClientRect();
+    placeYes(yes, a.left + a.width*0.35, a.top + a.height*0.60);
+    placeNo(no, a.left + a.width*0.65, a.top + a.height*0.60);
+  });
+  
+  window.addEventListener('resize', () => {
+    // Recolocar al redimensionar
+    const yr = yes.getBoundingClientRect();
+    const nr = no.getBoundingClientRect();
+    placeYes(yes, yr.left + yr.width/2, yr.top + yr.height/2);
+    placeNo(no, nr.left + nr.width/2, nr.top + nr.height/2);
+  });
+})();
+</script>
+</body>
+</html>
